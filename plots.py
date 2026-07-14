@@ -1,7 +1,7 @@
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import numpy as np
-
+import os
+import seaborn as sns
 
 def get_optimal_p_q(df, metric):
     # --- LEFT PANEL: KMeans & FCM ---
@@ -9,17 +9,7 @@ def get_optimal_p_q(df, metric):
     df_ferc_opt = df[(df["q"] == df_ferc_best_params["q"].max()) & (df["p"] == df_ferc_best_params["p"].max())]
     return df_ferc_opt.p.max(), df_ferc_opt.q.max()
 
-def plot_clusters_2d(X, labels, centers=None, title=""):
-    plt.figure(figsize=(7, 6))
-    plt.scatter(X[:, 0], X[:, 1], c=labels, cmap="tab10", s=20)
-    if centers is not None:
-        plt.scatter(centers[:, 0], centers[:, 1], c="red", marker="X", s=120)
-    plt.title(title)
-    plt.grid(True)
-    plt.show()
-
-
-def plot_3d_center_shift_separate(q_list, p_list, shift_dict):
+def plot_3d_center_shift_separate(q_list, p_list, shift_dict, save_dir=None):
 
     Q, P = np.meshgrid(q_list, p_list, indexing="ij")
 
@@ -54,62 +44,67 @@ def plot_3d_center_shift_separate(q_list, p_list, shift_dict):
         ax.set_zlabel("center shift")
 
         plt.tight_layout()
-        plt.show()
+        if save_dir:
+            plt.savefig(os.path.join(save_dir, f"center_shift_{tnorm_name}.png"), dpi=300)
+        plt.close()
 
-def plot_accuracy(df, k):
+def plot_accuracy(df, k, save_dir=None):
 
-    fig, ax = plt.subplots(1, 2, figsize=(16, 10))
+    plt.figure(figsize=(7, 5))
 
     # --- LEFT PANEL: KMeans & FCM ---
 
     p, q = get_optimal_p_q(df, "ferc_mean_acc")
     df_ferc_opt = df[(df["p"] == p) & (df["q"] == q)]
 
-    ax[0].plot(df_ferc_opt["iter"], df_ferc_opt["km_mean_acc"], "-", label="KMeans")
-    ax[0].plot(df_ferc_opt["iter"], df_ferc_opt["fcm_mean_acc"], "-", label="FCM")
-    ax[0].plot(df_ferc_opt["iter"], df_ferc_opt["ferc_mean_acc"], "-", label="FERC")
-    ax[0].set_xticks(df_ferc_opt["iter"])
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["km_mean_acc"], "-", label="KMeans")
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["fcm_mean_acc"], "-", label="FCM")
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["ferc_mean_acc"], "-", label="FERC")
 
-    ax[0].set_xlabel("Simulation")
-    ax[0].set_ylabel("Mean accuracy")
-    ax[0].set_title(f"Accuracy comparison (clusters = {k}, q={q})")
-    ax[0].grid(True)
-    ax[0].legend()
 
-    # --- RIGHT PANEL: FERC for all q,p combinations ---
-    df_ferc_opt = df[(df["q"] == q)]
-    for (q, p), df_qp in df_ferc_opt.groupby(["q", "p"]):
-        ax[1].plot(df_qp["iter"], df_qp["ferc_mean_acc"], "-o",
-                   label=f"FERC q={q}, p={p}")
+    plt.xlabel("Simulation")
+    plt.ylabel("Mean accuracy")
+    plt.ylim(0, 1.1)
+    plt.title(f"Accuracy comparison (clusters={k}, q={q})")
+    plt.title(f"Accuracy comparison (clusters = {k}, q={q})")
+    plt.grid(True)
+    plt.legend()
 
-    ax[1].set_xlabel("Simulation")
-    ax[1].set_ylabel("Mean accuracy")
-    ax[1].set_xticks(df_ferc_opt["iter"])
-    ax[1].set_title(f"Accuracy: FERC for all q,p (k={k})")
-    ax[1].grid(True)
-    ax[1].legend()
+    unique_run_id = sorted(df_ferc_opt["run_id"].unique())
+    step = max(1, len(unique_run_id) // 5)  # show ~15 ticks max
+    plt.xticks(unique_run_id[::step], rotation=45)
 
     plt.tight_layout()
-    plt.show()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, "accuracy.png"), dpi=300)
+    plt.close()
 
 
-def plot_iterations(df, k):
+def plot_iterations(df, k, save_dir=None):
 
     p, q = get_optimal_p_q(df, "ferc_mean_iter")
     df_ferc_opt = df[(df["p"] == p) & (df["q"] == q)]
 
     plt.figure(figsize=(7, 5))
-    plt.plot(df_ferc_opt["iter"], df_ferc_opt["km_mean_iter"], "-", label="KMeans")
-    plt.plot(df_ferc_opt["iter"], df_ferc_opt["fcm_mean_iter"], "-", label="FCM")
-    plt.plot(df_ferc_opt["iter"], df_ferc_opt["ferc_mean_iter"], "-", label="FERC")
-    plt.xticks(df_ferc_opt["iter"])
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["km_mean_iter"], "-", label="KMeans")
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["fcm_mean_iter"], "-", label="FCM")
+    plt.plot(df_ferc_opt["run_id"], df_ferc_opt["ferc_mean_iter"], "-", label="FERC")
+
     plt.xlabel("Simulation")
     plt.ylabel("Mean iterations")
     plt.title(f"Iterations comparison (clusters={k}, q={q})")
     plt.grid(True)
     plt.legend()
+
+    unique_run_id = sorted(df_ferc_opt["run_id"].unique())
+    step = max(1, len(unique_run_id) // 5)  # show ~15 ticks max
+    plt.xticks(unique_run_id[::step], rotation=45)
+
+
     plt.tight_layout()
-    plt.show()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, "iterations.png"), dpi=300)
+    plt.close()
 
 
 def plot_final_comparison_with_centers(
@@ -121,7 +116,8 @@ def plot_final_comparison_with_centers(
     fcm_centers,
     ferc_labels,
     ferc_centers,
-    title_suffix=""
+    title_suffix="",
+    save_dir=None
 ):
 
     plt.figure(figsize=(16, 10))
@@ -153,13 +149,15 @@ def plot_final_comparison_with_centers(
     plt.scatter(X[:, 0], X[:, 1], c=ferc_labels, cmap="tab10", s=20)
     plt.scatter(ferc_centers[:, 0], ferc_centers[:, 1],
                 c="red", marker="X", s=120, edgecolor="black")
-    plt.title(f"FERC-FCM {title_suffix}")
+    plt.title(f"FERC {title_suffix}")
     plt.grid(True)
 
     plt.tight_layout()
-    plt.show()
+    if save_dir:
+        plt.savefig(save_dir, dpi=300)
+    plt.close()
 
-def plot_mixing_heatmap(M_matrix, title="Cluster mixing coefficient M(i,j)"):
+def plot_mixing_heatmap(M_matrix, title="Cluster mixing coefficient M(i,j)", save_dir=None):
 
     k = M_matrix.shape[0]
 
@@ -171,21 +169,23 @@ def plot_mixing_heatmap(M_matrix, title="Cluster mixing coefficient M(i,j)"):
     plt.xticks(ticks=np.arange(k), labels=[f"c{j}" for j in range(k)])
     plt.yticks(ticks=np.arange(k), labels=[f"c{i}" for i in range(k)])
 
-    plt.xlabel("Cluster j")
-    plt.ylabel("Cluster i")
+    plt.xlabel("Clusters")
+    plt.ylabel("Clusters")
     plt.title(title)
 
     # values labels
     for i in range(k):
         for j in range(k):
             plt.text(j, i, f"{M_matrix[i, j]:.2f}",
-                     ha="center", va="center", color="white", fontsize=10)
+                     ha="center", va="center", color="red", fontsize=10, fontweight="bold")
 
     plt.tight_layout()
-    plt.show()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, f"C_mix_coef.png"), dpi=300)
+    plt.close()
 
 
-def plot_delta_heatmaps(shift_dict, q_list, p_list):
+def plot_delta_heatmaps(shift_dict, q_list, p_list, save_dir=None):
 
     for tnorm_name, shift_matrix in shift_dict.items():
 
@@ -225,4 +225,101 @@ def plot_delta_heatmaps(shift_dict, q_list, p_list):
                 )
 
         plt.tight_layout()
-        plt.show()
+        if save_dir:
+            plt.savefig(os.path.join(save_dir, f"delta_heatmaps_{tnorm_name}.png"), dpi=300)
+        plt.close()
+
+def plot_time_comparison(timing_summary, save_dir=None):
+    methods = list(timing_summary.keys())
+    times = [timing_summary[m] for m in methods]
+
+    plt.figure(figsize=(8,5))
+    plt.bar(methods, times)
+    plt.ylabel("Execution time (seconds)")
+    plt.title("Mean execution time per method")
+
+    plt.xticks(rotation=45)
+    plt.tight_layout()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, "time_comparison.png"), dpi=300)
+    plt.close()
+
+
+def plot_time_heatmap(timing_summary, save_dir=None):
+    """
+    Строит heatmap времени выполнения всех методов кластеризации.
+    timing_summary: dict {method_name: time_value}
+    """
+
+    methods = list(timing_summary.keys())
+    times = np.array([timing_summary[m] for m in methods]).reshape(1, -1)
+
+    plt.figure(figsize=(12, 2.5))
+    ax = sns.heatmap(
+        times,
+        annot=True,
+        fmt=".4f",
+        cmap="viridis",
+        xticklabels=methods,
+        yticklabels=["time (sec)"],
+        cbar=True
+    )
+
+    plt.title("Execution Time Heatmap for Clustering Methods")
+    plt.tight_layout()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, "time_heatmap.png"), dpi=300)
+    plt.close()
+
+def plot_ferc_time_heatmaps(ferc_time_matrix, q_list, p_list, save_dir=None):
+    """
+    Строит heatmap времени FERC по q,p для каждого t-norm.
+    ferc_time_matrix: dict {tnorm_name: 2D matrix [len(q_list), len(p_list)]}
+    """
+
+    for tnorm_name, matrix in ferc_time_matrix.items():
+        plt.figure(figsize=(10, 6))
+
+        ax = sns.heatmap(
+            matrix,
+            annot=True,
+            fmt=".4f",
+            cmap="magma",
+            xticklabels=[f"{p:.2f}" for p in p_list],
+            yticklabels=[f"{q:.2f}" for q in q_list]
+        )
+
+        plt.title(f"FERC Execution Time Heatmap — {tnorm_name}")
+        plt.xlabel("p")
+        plt.ylabel("q")
+        plt.tight_layout()
+        if save_dir:
+            plt.savefig(os.path.join(save_dir, f"ferc_time_heatmap_{tnorm_name}.png"), dpi=300)
+        plt.close()
+
+def plot_time_heatmap_by_q(ferc_time_by_q, q_list, save_dir=None):
+    """
+    Heatmap времени выполнения FCM и всех FERC методов по q.
+    ferc_time_by_q: dict {method_name: array(len(q_list))}
+    """
+
+    methods = list(ferc_time_by_q.keys())
+    matrix = np.vstack([ferc_time_by_q[m] for m in methods])
+
+    plt.figure(figsize=(12, 6))
+    ax = sns.heatmap(
+        matrix,
+        annot=True,
+        fmt=".4f",
+        cmap="magma",
+        xticklabels=[f"{q:.2f}" for q in q_list],
+        yticklabels=methods
+    )
+
+    plt.title("Execution Time Heatmap — Fuzzy Methods vs q")
+    plt.xlabel("q")
+    plt.ylabel("Method")
+    plt.tight_layout()
+    if save_dir:
+        plt.savefig(os.path.join(save_dir, "time_heatmap_by_q.png"), dpi=300)
+    plt.close()

@@ -15,22 +15,44 @@ TNORMS = {
 
 
 def fer_equivalence(X, C, p_attr, tnorm_name="product"):
+    """
+    Vectorized fuzzy equivalence E(x,c) for all points and centers.
+    X: (n, d), C: (k, d), p_attr: (d,)
+    Returns E: (n, k)
+    """
 
     tnorm = TNORMS[tnorm_name]
 
     diff = np.abs(X[:, None, :] - C[None, :, :])     # (n, k, d)
 
-    # новая рациональная функция сходства
-    sims = 1.0 / (1.0 + diff * p_attr[None, None, :])   # (n, k, d)
+    # --- similarity depending on t-norm ---
+    if tnorm_name == "product":
+        # multiplicative decay
+        sims = 1.0 / (1.0 + diff * p_attr[None, None, :])
 
-    # attribute similarities aggregation
+    elif tnorm_name == "godel":
+        # Gödel similarity: 1 - normalized distance
+        sims = 1.0 - np.minimum(1.0, diff * p_attr[None, None, :])
+
+    elif tnorm_name == "lukasiewicz":
+        # linear similarity: max(0, 1 - p*diff)
+        sims = np.maximum(0.0, 1.0 - diff * p_attr[None, None, :])
+
+    elif tnorm_name == "hamacher":
+        # harmonic similarity: 1 / (1 + p*diff)
+        sims = 1.0 / (1.0 + diff * p_attr[None, None, :])
+
+    else:
+        raise ValueError(f"Unknown t-norm: {tnorm_name}")
+
+    # --- aggregate attribute similarities using the t-norm ---
     e = sims[..., 0]
     for idx in range(1, sims.shape[2]):
         e = tnorm(e, sims[..., idx])
 
     return e
 
-def run_ferc_fcm(
+def run_ferc(
     X,
     k=2,
     q=2.0,
@@ -55,7 +77,6 @@ def run_ferc_fcm(
     u /= u.sum(axis=1, keepdims=True)
 
     SSE_history = []
-    t0 = time.time()
 
     for it in range(max_iter):
         u_old = u.copy()
@@ -85,6 +106,5 @@ def run_ferc_fcm(
             if abs(rel_err) < eps:
                 break
 
-    runtime = time.time() - t0
     labels = np.argmax(u, axis=1)
-    return labels, it + 1, SSE_history, runtime, C
+    return labels, it + 1, SSE_history, C
