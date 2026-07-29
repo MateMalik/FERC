@@ -20,10 +20,10 @@ def fer_equivalence(X, C, p_attr, tnorm_name="product"):
     X: (n, d), C: (k, d), p_attr: (d,)
     Returns E: (n, k)
     """
-
     tnorm = TNORMS[tnorm_name]
 
     diff = np.abs(X[:, None, :] - C[None, :, :])     # (n, k, d)
+
 
     # --- similarity depending on t-norm ---
     if tnorm_name == "product":
@@ -83,12 +83,14 @@ def run_ferc(
 
         # equiavalence
         E = fer_equivalence(X, C, p_attr, tnorm_name)
+
         D = -np.log(E + 1e-12)
         D = np.clip(D, 1e-12, None)
 
         # membership update
         power = -1.0 / (q - 1.0)
         D_power = D ** power
+
         u = D_power / D_power.sum(axis=1, keepdims=True)
 
         # centers update

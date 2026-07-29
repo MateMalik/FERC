@@ -1,5 +1,6 @@
 import numpy as np
 
+
 def run_fcm(X, k, m=2.0, max_iter=100):
     n, d = X.shape
     U = np.random.dirichlet(np.ones(k), size=n)

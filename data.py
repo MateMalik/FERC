@@ -5,7 +5,7 @@ def generate_data(mus, sigmas, nsamples):
     y_list = []
 
     for idx, (mu, sigma, n) in enumerate(zip(mus, sigmas, nsamples)):
-        Xc = np.random.normal(loc=mu, scale=sigma, size=(n, 2))
+        Xc = np.random.normal(loc=mu, scale=sigma, size=(n, mus.shape[1]))
         Xc = np.clip(Xc, 0.0, 1.0)
         X_list.append(Xc)
         y_list.append(np.full(n, idx))
