@@ -79,7 +79,7 @@ def run_experiments(k, dimension, q_list, p_list, tnorm_list, n_runs=10, save_di
 
             fcm_shift = np.mean(np.linalg.norm(fcm_centers - centers, axis=1))
             delta_runs["fcm"][qi].append(fcm_shift)
-            # print(f'run_id = {run_id}, q = {q}, fcm_shift = {fcm_shift}')
+
             fcm_accs.append(hungarian_accuracy(y_true, fcm_labels, k))
             fcm_iters.append(fcm_iter)
 
@@ -99,7 +99,6 @@ def run_experiments(k, dimension, q_list, p_list, tnorm_list, n_runs=10, save_di
 
                 time_runs[tnorm_name][qi].append(ferc_time)
 
-                # if (qi == 0)|(qi == 9):
                 plot_pairwise_all_methods(X, ferc_labels, f"Clustering Method: FERC - {tnorm_name} - q={q:.4f}", os.path.join(image_pairwise_t_norm, f"{tnorm_name}_q_{q}.png"))
 
                 acc = hungarian_accuracy(y_true, ferc_labels, k)
@@ -109,10 +108,7 @@ def run_experiments(k, dimension, q_list, p_list, tnorm_list, n_runs=10, save_di
                 # center shift
                 ferc_shift = np.mean(np.linalg.norm(ferc_centers - centers, axis=1))
                 delta_runs[tnorm_name][qi].append(ferc_shift)
-                # print(f'run_id = {run_id}, q = {q}, tnorm_name = {tnorm_name}, ferc_shift = {ferc_shift}')
-                # print(f'run_id = {run_id}, q = {q}, fcm_accs = {fcm_accs}, fcm_accs_mean = {np.mean(fcm_accs):.4f}')
 
-                # if (qi == 0)|(qi == 9):
                 plot_final_comparison_with_centers(
                     X,
                     y_true,
